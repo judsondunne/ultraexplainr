@@ -1,0 +1,22 @@
+:root {
+  --paper: #f3efe4;
+  --ink: #1c1915;
+  --muted: #5e584e;
+  --line: #ddd4c3;
+  --old: #b8432f;
+  --new: #1d6b62;
+  --code: #241f1b;
+  --chip: #fffdf8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161411;
+    --ink: #f0eadf;
+    --muted: #b3aa9c;
+    --line: #3a342c;
+    --old: #e07a68;
+    --new: #7dcec4;
+    --code: #0e0d0b;
+    --chip: #221e19;
+  }
+}

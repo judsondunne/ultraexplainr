@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-11-30T14:16:50.958Z",
+  "node": "v22.23.4",
+  "platform": "linux 6.12.113+ x64",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "seed": 1592651789,
+  "pointCount": 50000,
+  "radius": 0.02,
+  "note": "Synthetic points from mulberry32(SEED). 74% drawn around 5 fixed centers, 26% uniform. Same cluster.mjs as the page.",
+  "pairwise": [
+    {
+      "n": 200,
+      "radius": 0.02,
+      "ms": 0.049,
+      "method": "median of 5 timed loops, each >= 50ms, divided by calls",
+      "comparisons": 19900,
+      "expectedComparisons": 19900,
+      "aborted": false,
+      "clusterCount": 104
+    },
+    {
+      "n": 400,
+      "radius": 0.02,
+      "ms": 0.181,
+      "method": "median of 5 timed loops, each >= 50ms, divided by calls",
+      "comparisons": 79800,
+      "expectedComparisons": 79800,
+      "aborted": false,
+      "clusterCount": 139
+    },
+    {
+      "n": 800,
+      "radius": 0.02,
+      "ms": 0.687,
+      "method": "median of 5 timed loops, each >= 50ms, divided by calls",
+      "comparisons": 319600,
+      "expectedComparisons": 319600,
+      "aborted": false,
+      "clusterCount": 208
+    },
+    {
+      "n": 1600,
+      "radius": 0.02,
+      "ms": 2.702,
+      "method": "median of 5 timed loops, each >= 50ms, divided by calls",
+      "comparisons": 1279200,
+      "expectedComparisons": 1279200,
+      "aborted": false,
+      "clusterCount": 294
+    },
+    {
+      "n": 3200,
+      "radius": 0.02,
+      "ms": 10.644,
+      "method": "median of 5 timed loops, each >= 50ms, divided by calls",
+      "comparisons": 5118400,
+      "expectedComparisons": 5118400,
+      "aborted": false,
+      "clusterCount": 384
+    },
+    {
+      "n": 6400,
+      "radius": 0.02,
+      "ms": 42.096,
+      "method": "median of 5 timed loops, each >= 50ms, divided by calls",
+      "comparisons": 20476800,
+      "expectedComparisons": 20476800,
+      "aborted": false,
+      "clusterCount": 348
+    },
+    {
+      "n": 50000,
+      "radius": 0.02,
+      "ms": 2562.259,
+      "method": "single call",
+      "comparisons": 1249975000,
+      "expectedComparisons": 1249975000,
+      "aborted": false,
+      "clusterCount": 1
+    }
+  ],
+  "grid": [
+    {
+      "n": 200,
+      "cell": 0.02,
+      "buildMs": 0.009,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0,
+      "clusters": 162,
+      "queryHits": 35
+    },
+    {
+      "n": 400,
+      "cell": 0.02,
+      "buildMs": 0.015,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.001,
+      "clusters": 280,
+      "queryHits": 59
+    },
+    {
+      "n": 800,
+      "cell": 0.02,
+      "buildMs": 0.023,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.001,
+      "clusters": 459,
+      "queryHits": 93
+    },
+    {
+      "n": 1600,
+      "cell": 0.02,
+      "buildMs": 0.043,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.002,
+      "clusters": 728,
+      "queryHits": 148
+    },
+    {
+      "n": 3200,
+      "cell": 0.02,
+      "buildMs": 0.089,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.002,
+      "clusters": 1041,
+      "queryHits": 192
+    },
+    {
+      "n": 6400,
+      "cell": 0.02,
+      "buildMs": 0.206,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.003,
+      "clusters": 1511,
+      "queryHits": 264
+    },
+    {
+      "n": 12000,
+      "cell": 0.02,
+      "buildMs": 0.384,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.004,
+      "clusters": 1967,
+      "queryHits": 331
+    },
+    {
+      "n": 25000,
+      "cell": 0.02,
+      "buildMs": 0.824,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.004,
+      "clusters": 2374,
+      "queryHits": 382
+    },
+    {
+      "n": 50000,
+      "cell": 0.02,
+      "buildMs": 1.594,
+      "buildMethod": "median of 5 timed loops, each >= 40ms, divided by calls",
+      "queryMs": 0.005,
+      "clusters": 2497,
+      "queryHits": 399
+    }
+  ],
+  "viewport": {
+    "view": {
+      "x0": 0.35,
+      "y0": 0.35,
+      "x1": 0.65,
+      "y1": 0.65
+    },
+    "visiblePoints": 8532,
+    "old": {
+      "ms": 72.391,
+      "comparisons": 36393246,
+      "aborted": false,
+      "clusterCount": 457,
+      "radius": 0.005
+    },
+    "gridBuildMs": 4.91,
+    "gridQueryMs": 0.197,
+    "gridClustersInView": 2120,
+    "gridCell": 0.005
+  },
+  "flips": {
+    "changed": 50000,
+    "n": 50000,
+    "fraction": 1,
+    "clustersA": 625,
+    "clustersB": 2497,
+    "cellA": 0.04,
+    "cellB": 0.02
+  },
+  "centroidShift": {
+    "median": 0.0135,
+    "p95": 0.01751,
+    "max": 0.02799,
+    "cellA": 0.04,
+    "cellB": 0.02,
+    "note": "World-unit distance between a point's cell centroid at cell 0.04 and cell 0.02. The count-change fraction in flips is nearly tautological when the cell size halves, so the page uses this distance, plus frame time, as the symptom."
+  }
+}

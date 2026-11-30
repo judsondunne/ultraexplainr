@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I was clustering 50,000 points on the main thread</title>
+<style>
+  :root {
+    --paper: #f3efe4;
+    --ink: #1c1915;
+    --muted: #5e584e;
+    --line: #ddd4c3;
+    --old: #b8432f;
+    --new: #1d6b62;
+    --code: #241f1b;
+    --code-ink: #f3efe4;
+    --chip: #fffdf8;
+    --shadow: 0 1px 0 rgba(28, 25, 21, 0.06);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --paper: #161411;
+    --ink: #f0eadf;
+    --muted: #b3aa9c;
+    --line: #3a342c;
+    --old: #e07a68;
+    --new: #7dcec4;
+    --code: #0e0d0b;
+    --code-ink: #f0eadf;
+    --chip: #221e19;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #161411;
+      --ink: #f0eadf;
+      --muted: #b3aa9c;
+      --line: #3a342c;
+      --old: #e07a68;
+      --new: #7dcec4;
+      --code: #0e0d0b;
+      --code-ink: #f0eadf;
+      --chip: #221e19;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+  a { color: var(--new); }
+  .layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 72ch);
+    gap: 48px;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+  nav {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.84rem;
+  }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav a {
+    display: block;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+  }
+  nav a:hover, nav a:focus { color: var(--ink); }
+  .banner {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--old);
+    margin: 0 0 12px;
+  }
+  h1 {
+    font-weight: 500;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+  }
+  h2 {
+    font-weight: 500;
+    font-size: 1.45rem;
+    margin: 2.4rem 0 0.6rem;
+    letter-spacing: -0.015em;
+  }
+  p { margin: 0 0 1rem; }
+  .lede { font-size: 1.22rem; }
+  figure { margin: 1.4rem 0 1.6rem; }
+  figcaption {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.86rem;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .map-wrap, .pile, .pair {
+    background: var(--chip);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 12px;
+  }
+  canvas { width: 100%; height: auto; display: block; background: var(--paper); touch-action: none; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    margin-top: 10px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.86rem;
+  }
+  button, .toggle {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  button:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 2px solid var(--new);
+    outline-offset: 2px;
+  }
+  label { display: inline-flex; gap: 8px; align-items: center; }
+  input[type="range"] { width: 140px; accent-color: var(--new); }
+  .readout {
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+  }
+  .readout .old { color: var(--old); }
+  .readout .new { color: var(--new); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 0.78rem; letter-spacing: 0.03em; }
+  pre {
+    background: var(--code);
+    color: var(--code-ink);
+    padding: 14px 16px;
+    overflow: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    position: relative;
+  }
+  .copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: transparent;
+    color: var(--code-ink);
+    border-color: #5c5348;
+  }
+  img.chart { width: 100%; height: auto; }
+  .theme {
+    margin-top: 16px;
+  }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; gap: 8px; padding: 16px 16px 64px; }
+    nav { position: static; }
+    nav ol { display: flex; gap: 12px; overflow: auto; }
+    nav a { border-top: 0; white-space: nowrap; }
+  }
+  @media print {
+    nav, .controls, .theme, .copy { display: none !important; }
+    body { background: white; color: black; }
+    .layout { display: block; max-width: none; }
+    a { color: black; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Sections">
+    <ol>
+      <li><a href="#what">What this is</a></li>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#why">Why it happens</a></li>
+      <li><a href="#fix">How I fixed it</a></li>
+      <li><a href="#result">The result</a></li>
+      <li><a href="#limits">Still not great</a></li>
+    </ol>
+    <button class="theme" type="button" id="theme">Dark</button>
+  </nav>
+  <article>
+    <p class="banner">Fictional scenario. Synthetic points. Real code, real timings.</p>
+    <h1>I was clustering 50,000 points on the main thread</h1>
+    <p class="lede">At radius 0.02, a pairwise pass over all 50,000 points took 2,562.259 ms and returned 1 cluster. Building a grid of the same points took 1.594 ms and returned 2,497 clusters. The grid is not the same answer. It was fast enough to pan.</p>
+    <p>This page is a fictional map app. The points come from a seeded generator. The table further down is Node on one machine. The map measures again with <code>performance.now()</code> in your browser.</p>
+
+    <h2 id="what">What this is</h2>
+    <p>A map with about 50,000 places. You pan and zoom. Places that sit near each other should draw as one marker with a count, so the screen is not a smear of dots.</p>
+    <p>The places are not a city. <code>makePoints()</code> in <code>cluster.mjs</code> draws 74% of them around five fixed centers and the rest at random, with <code>mulberry32</code> seeded to 1592651789 (<code>0x5eedf00d</code>). Same seed, same points. The bench and this page import that file.</p>
+
+    <h2 id="problem">The problem</h2>
+    <p>Panning felt stuck. I was reclustering on the main thread every time the view moved.</p>
+    <p>On a viewport from 0.35 to 0.65 on both axes, 8,532 points were inside, and the pairwise pass at radius 0.005 took 72.391 ms. It did 36,393,246 comparisons and returned 457 clusters. A frame at 60Hz has about 16.7 ms. One pan already used four of them, and the frame still had to draw.</p>
+
+    <figure>
+      <div class="map-wrap">
+        <canvas id="map" width="720" height="480" aria-label="Synthetic map. Drag to pan. No tiles."></canvas>
+        <div class="controls">
+          <button type="button" id="mode-old" aria-pressed="true">Old pairs</button>
+          <button type="button" id="mode-new" aria-pressed="false">Grid</button>
+          <label>Zoom <input id="zoom" type="range" min="0" max="5" step="1" value="2"></label>
+          <span class="readout" id="readout">…</span>
+        </div>
+        <svg id="spark" viewBox="0 0 240 36" width="240" height="36" aria-hidden="true"></svg>
+      </div>
+      <figcaption>Fig. 1. Drag the map. Old mode runs pairwise on the points in view, and refuses once that set is over 1,800 points, because a full 50,000-point pass took 2.56 seconds in Node. Grid mode rebuilds the bins for the current zoom. The number is this browser, not the table.</figcaption>
+    </figure>
+    <p><button type="button" id="stall">Run all 50,000 pairs in this tab</button> <span class="readout" id="stall-out"></span></p>
+
+    <h2 id="why">Why it happens</h2>
+    <p>Every point is compared with every later point. For n points that is n(n−1)/2 comparisons. At 50,000 that is 1,249,975,000. The bench counted 1,249,975,000, and <code>expectedComparisons</code> in <code>results.json</code> is the same number.</p>
+
+    <figure>
+      <div class="pile">
+        <canvas id="pile" width="720" height="360" aria-label="Lines between every pair of a small point set"></canvas>
+        <div class="controls">
+          <label>Points <input id="pile-n" type="range" min="6" max="48" step="1" value="12"></label>
+          <span class="readout" id="pile-out"></span>
+        </div>
+      </div>
+      <figcaption>Fig. 2. Each line is one comparison. The count is n(n−1)/2, drawn, not estimated. Past a few dozen points the picture is just ink.</figcaption>
+    </figure>
+
+    <p>There is a second failure, and it is not the clock. Pairwise clustering is transitive. If A is near B and B is near C, A joins C even when they are far apart. At radius 0.02 the 50,000-point set came back as 1 cluster. At 6,400 points the same radius still had 348 clusters. The set got dense enough to connect. I did not guess the 1 before the run. <code>clusterPairwise</code> returned it.</p>
+
+    <h2 id="fix">How I fixed it</h2>
+    <p>I drop each point into a cell of side equal to the radius, and I average the points that land in that cell. One pass over the array, a hash map, no pairs. That is <code>buildGrid</code>. A pan only keeps the cells that intersect the view. That is <code>queryGrid</code>. On the full 50,000-point index at cell 0.02, the query took 0.005 ms.</p>
+    <p>I did not build a KD-tree. A grid was enough to draw, and the cells are easy to show. I did not move the work onto a worker. A worker would hide a 2.5 second stall. It would not stop the radius graph from chaining into one cluster. The grid avoids the stall by doing different work.</p>
+    <pre><button class="copy" type="button" data-copy="loop">Copy</button><code id="loop">for (let i = 0; i &lt; n; i++) {
+  for (let j = i + 1; j &lt; n; j++) {
+    const dx = ix - points[j * 2];
+    const dy = iy - points[j * 2 + 1];
+    if (dx * dx + dy * dy &lt;= r2) {
+      // union i and j
+    }
+  }
+}</code></pre>
+
+    <h2 id="result">The result</h2>
+    <p>Every number in this section is from <code>results.json</code>, written by <code>node bench.mjs</code> on Node v22.23.4, linux 6.12.113+ x64, Intel(R) Xeon(R) Processor. The file's <code>generatedAt</code> is 2026-11-30T14:16:50.958Z. Small timings are the median of five loops that each ran at least 50 ms (pairwise) or 40 ms (grid build), divided by the number of calls. The 50,000-point pairwise number is one call, because that call already took seconds.</p>
+    <figure>
+      <img class="chart" src="scaling.svg" alt="Log-log chart. Pairwise milliseconds climb from 0.049 at 200 points to 2562 at 50000. Grid build stays under 2 milliseconds.">
+      <figcaption>Fig. 3. Pairwise in red, grid build in teal. Empty pairwise cells at 12,000 and 25,000 are runs I did not do. Log scale on both axes.</figcaption>
+    </figure>
+    <table>
+      <thead><tr><th>Points</th><th>Pairwise ms</th><th>Grid build ms</th></tr></thead>
+      <tbody>
+        <tr><td>200</td><td>0.049</td><td>0.009</td></tr>
+        <tr><td>400</td><td>0.181</td><td>0.015</td></tr>
+        <tr><td>800</td><td>0.687</td><td>0.023</td></tr>
+        <tr><td>1,600</td><td>2.702</td><td>0.043</td></tr>
+        <tr><td>3,200</td><td>10.644</td><td>0.089</td></tr>
+        <tr><td>6,400</td><td>42.096</td><td>0.206</td></tr>
+        <tr><td>12,000</td><td></td><td>0.384</td></tr>
+        <tr><td>25,000</td><td></td><td>0.824</td></tr>
+        <tr><td>50,000</td><td>2,562.259</td><td>1.594</td></tr>
+      </tbody>
+    </table>
+    <p>The 200-point grid query rounded to 0.000 ms in the JSON. I am not filling in another digit.</p>
+    <p>At cell 0.005, building the grid for all 50,000 points took 4.910 ms in the viewport section of the same file, one call, not the timed loop above. Querying the 0.35–0.65 window took 0.197 ms and returned 2,120 clusters.</p>
+
+    <h2 id="limits">What is still not great</h2>
+    <p>The grid does not chain, so a group that straddles a cell wall splits. Halving the cell from 0.04 to 0.02 moved the centroid a point belongs to by a median of 0.0135 of the world, 0.01751 at the 95th percentile, and 0.02799 at the farthest point. On a map 640 pixels wide that median is 0.0135 × 640 = 8.64 pixels. The markers step. I would not call it a dramatic pop. The frames were the pain.</p>
+    <figure>
+      <div class="pair">
+        <canvas id="shift-a" width="340" height="260" aria-label="Clusters at cell size 0.04"></canvas>
+        <canvas id="shift-b" width="340" height="260" aria-label="Clusters at cell size 0.02"></canvas>
+      </div>
+      <figcaption>Fig. 4. Same 4,000 points. Left cell is 0.04, right cell is 0.02. The median centroid move between them is 0.0135 of the world, measured on all 50,000 points.</figcaption>
+    </figure>
+    <p><code>flips.fraction</code> in the JSON is 1. All 50,000 points changed cell-count when the cell halved. That is close to guaranteed, so I am not using it as evidence of popping. It stays in the file because I computed it.</p>
+    <p>Numbers that update on the map are this browser. They are not the table.</p>
+    <p>Next I would precompute a grid per zoom, the way supercluster does, and I would stop treating a cell average as if it were a radius cluster.</p>
+  </article>
+</div>
+<script type="module">
+import {
+  POINT_COUNT, SEED, makePoints, slicePoints,
+  clusterPairwise, buildGrid, queryGrid
+} from "./cluster.mjs";
+
+const points = makePoints(POINT_COUNT, SEED);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const map = document.getElementById("map");
+const ctx = map.getContext("2d");
+const readout = document.getElementById("readout");
+const spark = document.getElementById("spark");
+let mode = "old";
+let zoom = 2;
+let cx = 0.5, cy = 0.5;
+const frames = [];
+
+function span() { return 1 / Math.pow(2, zoom); }
+function view() {
+  const s = span();
+  return { x0: cx - s / 2, y0: cy - s / 2, x1: cx + s / 2, y1: cy + s / 2 };
+}
+function worldRadius() {
+  // about 36 pixels on this canvas
+  return 36 / map.width * span();
+}
+
+function draw(clusters, ms, note, comparisons) {
+  const v = view();
+  const w = map.width, h = map.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = css("--paper") || "#f3efe4";
+  ctx.fillRect(0, 0, w, h);
+  const n = points.length / 2;
+  ctx.fillStyle = css("--muted") || "#5e584e";
+  for (let i = 0; i < n; i += 3) {
+    const x = points[i * 2], y = points[i * 2 + 1];
+    if (x < v.x0 || x >= v.x1 || y < v.y0 || y >= v.y1) continue;
+    const px = (x - v.x0) / (v.x1 - v.x0) * w;
+    const py = (y - v.y0) / (v.y1 - v.y0) * h;
+    ctx.fillRect(px, py, 1.4, 1.4);
+  }
+  ctx.strokeStyle = mode === "old" ? (css("--old") || "#b8432f") : (css("--new") || "#1d6b62");
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 1.5;
+  for (const c of clusters) {
+    const px = (c.x - v.x0) / (v.x1 - v.x0) * w;
+    const py = (c.y - v.y0) / (v.y1 - v.y0) * h;
+    const r = 5 + Math.sqrt(c.count) * 1.4;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.18;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    if (c.count > 1) {
+      ctx.font = "12px ui-monospace, monospace";
+      ctx.fillText(String(c.count), px + r + 2, py);
+    }
+  }
+  frames.push(ms);
+  if (frames.length > 24) frames.shift();
+  drawSpark();
+  const cls = mode === "old" ? "old" : "new";
+  readout.innerHTML = `<span class="${cls}">${ms.toFixed(2)} ms</span> · ${clusters.length} clusters · ${note}` +
+    (comparisons ? ` · ${comparisons.toLocaleString()} comparisons` : "");
+}
+
+function drawSpark() {
+  const max = Math.max(16.7, ...frames, 1);
+  const pts = frames.map((v, i) => {
+    const x = (i / 23) * 240;
+    const y = 34 - (v / max) * 30;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const color = mode === "old" ? (css("--old") || "#b8432f") : (css("--new") || "#1d6b62");
+  spark.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="1.5" points="${pts}"/>` +
+    `<line x1="0" y1="${34 - (16.7 / max) * 30}" x2="240" y2="${34 - (16.7 / max) * 30}" stroke="${css("--line") || "#ccc"}" stroke-dasharray="3 3"/>`;
+}
+
+function render() {
+  const v = view();
+  const t0 = performance.now();
+  if (mode === "new") {
+    const cell = worldRadius();
+    const built = buildGrid(points, cell);
+    const clusters = queryGrid(built.clusters, v);
+    const ms = performance.now() - t0;
+    draw(clusters, ms, `${points.length / 2} points, cell ${cell.toFixed(4)}`, 0);
+    return;
+  }
+  const visible = [];
+  const n = points.length / 2;
+  for (let i = 0; i < n; i++) {
+    const x = points[i * 2], y = points[i * 2 + 1];
+    if (x >= v.x0 && x < v.x1 && y >= v.y0 && y < v.y1) visible.push(x, y);
+  }
+  const count = visible.length / 2;
+  if (count > 1800) {
+    draw([], performance.now() - t0, `skipped pairwise, ${count} points in view`, 0);
+    return;
+  }
+  const result = clusterPairwise(Float64Array.from(visible), worldRadius(), Infinity);
+  draw(result.clusters || [], result.ms, `${count} points in view`, result.comparisons);
+}
+
+document.getElementById("mode-old").addEventListener("click", () => setMode("old"));
+document.getElementById("mode-new").addEventListener("click", () => setMode("new"));
+function setMode(next) {
+  mode = next;
+  document.getElementById("mode-old").setAttribute("aria-pressed", String(next === "old"));
+  document.getElementById("mode-new").setAttribute("aria-pressed", String(next === "new"));
+  render();
+}
+document.getElementById("zoom").addEventListener("input", (e) => {
+  zoom = Number(e.target.value);
+  render();
+});
+
+let dragging = false, last = null;
+map.addEventListener("pointerdown", (e) => { dragging = true; last = [e.clientX, e.clientY]; map.setPointerCapture(e.pointerId); });
+map.addEventListener("pointerup", () => { dragging = false; });
+map.addEventListener("pointermove", (e) => {
+  if (!dragging || !last) return;
+  const dx = e.clientX - last[0];
+  const dy = e.clientY - last[1];
+  last = [e.clientX, e.clientY];
+  const rect = map.getBoundingClientRect();
+  cx -= dx / rect.width * span();
+  cy -= dy / rect.height * span();
+  render();
+});
+
+document.getElementById("stall").addEventListener("click", () => {
+  const out = document.getElementById("stall-out");
+  out.textContent = "running…";
+  setTimeout(() => {
+    const result = clusterPairwise(points, 0.02, Infinity);
+    out.textContent = `${result.ms.toFixed(1)} ms in this browser, ${result.clusterCount} cluster` +
+      (result.clusterCount === 1 ? "" : "s") + `, ${result.comparisons.toLocaleString()} comparisons`;
+  }, 30);
+});
+
+const pile = document.getElementById("pile");
+const pctx = pile.getContext("2d");
+const pileSlider = document.getElementById("pile-n");
+function drawPile() {
+  const n = Number(pileSlider.value);
+  const w = pile.width, h = pile.height;
+  pctx.clearRect(0, 0, w, h);
+  pctx.fillStyle = css("--paper") || "#f3efe4";
+  pctx.fillRect(0, 0, w, h);
+  const rand = (function mulberry(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  })(3);
+  const pts = [];
+  for (let i = 0; i < n; i++) pts.push([40 + rand() * (w - 80), 30 + rand() * (h - 60)]);
+  pctx.strokeStyle = css("--old") || "#b8432f";
+  pctx.globalAlpha = Math.max(0.08, 0.55 - n / 80);
+  pctx.beginPath();
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    pctx.moveTo(pts[i][0], pts[i][1]);
+    pctx.lineTo(pts[j][0], pts[j][1]);
+  }
+  pctx.stroke();
+  pctx.globalAlpha = 1;
+  pctx.fillStyle = css("--ink") || "#1c1915";
+  for (const p of pts) {
+    pctx.beginPath();
+    pctx.arc(p[0], p[1], 3, 0, Math.PI * 2);
+    pctx.fill();
+  }
+  const comps = n * (n - 1) / 2;
+  document.getElementById("pile-out").textContent = `${comps.toLocaleString()} comparisons`;
+}
+pileSlider.addEventListener("input", drawPile);
+
+function drawShift(canvas, cell) {
+  const sample = slicePoints(points, 4000);
+  const built = buildGrid(sample, cell);
+  const c = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = css("--paper") || "#f3efe4";
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = css("--muted") || "#5e584e";
+  for (let i = 0; i < sample.length / 2; i += 2) {
+    c.fillRect(sample[i * 2] * w, sample[i * 2 + 1] * h, 1.2, 1.2);
+  }
+  c.strokeStyle = css("--new") || "#1d6b62";
+  for (const cl of built.clusters) {
+    c.beginPath();
+    c.arc(cl.x * w, cl.y * h, 3 + Math.sqrt(cl.count), 0, Math.PI * 2);
+    c.stroke();
+  }
+}
+drawShift(document.getElementById("shift-a"), 0.04);
+drawShift(document.getElementById("shift-b"), 0.02);
+
+document.querySelectorAll(".copy").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const code = document.getElementById(btn.dataset.copy).innerText;
+    try { await navigator.clipboard.writeText(code); btn.textContent = "Copied"; }
+    catch { btn.textContent = "Copy failed"; }
+    setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+  });
+});
+
+const themeBtn = document.getElementById("theme");
+themeBtn.addEventListener("click", () => {
+  const root = document.documentElement;
+  const current = root.getAttribute("data-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = current === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  themeBtn.textContent = next === "dark" ? "Light" : "Dark";
+  render(); drawPile();
+  drawShift(document.getElementById("shift-a"), 0.04);
+  drawShift(document.getElementById("shift-b"), 0.02);
+});
+
+render();
+drawPile();
+</script>
+</body>
+</html>

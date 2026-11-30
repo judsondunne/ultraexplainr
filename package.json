@@ -1,0 +1,13 @@
+{
+  "name": "explain-anything",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "node examples/map-clustering/bench.mjs",
+    "smoke": "node scripts/smoke-test.mjs",
+    "lint:prose": "python3 scripts/slop-lint.py examples/map-clustering/README.md examples/ui-state/README.md examples/prompt-cache/README.md"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
