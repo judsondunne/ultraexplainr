@@ -4,9 +4,9 @@ A skill for Claude Code and Codex. You hand it a codebase, a description of what
 
 The worked example is a fictional map. The points are fake. The clustering code and the timings are not.
 
-![The clustering explainer, desktop](examples/map-clustering/screenshots/desktop.png)
+![The clustering explainer](examples/map-clustering/screenshots/desktop.png)
 
-[Open the interactive page](examples/map-clustering/explainer.html) once you are serving the repo. GitHub will show the [markdown version](examples/map-clustering/README.md) and the [static chart](examples/map-clustering/scaling.svg).
+The interactive page is the app in `ui/`. GitHub will show the [markdown version](examples/map-clustering/README.md) and the [static chart](examples/map-clustering/scaling.svg).
 
 ## Install
 
@@ -39,13 +39,18 @@ The humanizer is [blader/humanizer](https://github.com/blader/humanizer), MIT, v
 ## Run the example
 
 ```bash
+cd ui
+npm install
+npm run dev
+```
+
+That serves the explainer at http://127.0.0.1:47631/. The page is the React app in `ui/`. A new explainer replaces `ui/src/content/page.tsx` and keeps the shell.
+
+```bash
 node examples/map-clustering/bench.mjs
-python3 -m http.server 47631 --bind 127.0.0.1
 ```
 
 The bench rewrites `results.json`. If you change `cluster.mjs`, run it again and update the prose. Do not keep a number the file no longer contains.
-
-`node scripts/smoke-test.mjs` opens the page in Chrome, clicks the grid toggle, moves the comparison slider, and writes `examples/map-clustering/screenshots/desktop.png` and `mobile.png`.
 
 Two other topics, text only, are [a stale list render](examples/ui-state/README.md) and [a cache key that changes every call](examples/prompt-cache/README.md).
 
